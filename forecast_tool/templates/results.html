@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import summary_text, kpis, horizon_table, horizon_toggles, reconciliation, findings_list, assumptions_block, method_block, sources_table %}
+{% block title %}Forecast as of {{ a.as_of|isodate }}{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="no-print"><a href="{{ url_for('index') }}">{{ icon("back", 16) }} New forecast</a></p>
+  <h1>Forecast as of {{ a.as_of|longdate }}</h1>
+  {% if fc.reconciles %}
+  <p class="ok-text">{{ icon("check", 16) }} All reconciliation checks tie.</p>
+  {% else %}
+  <p class="bad">{{ icon("x", 16) }} Reconciliation checks failed. Do not rely on these figures.</p>
+  {% endif %}
+  <p class="lede">{{ summary_text(fc, a) }}</p>
+  {{ kpis(fc) }}
+  <p><a class="btn primary" href="{{ report_uri }}" download="{{ report_name }}">{{ icon("download") }} Download HTML report</a>
+     <span class="muted block">{{ report_name }} · {{ (report_bytes / 1024)|round(1) }} KB · self-contained, opens offline, no student-level records</span></p>
+</section>
+
+<section class="card">
+  <h2>{{ icon("trend") }} Forecast by period</h2>
+  {{ horizon_table(fc) }}
+  <h3>Detail by horizon</h3>
+  {{ horizon_toggles(fc, a) }}
+</section>
+
+<section class="card">
+  <h2>{{ icon("alert") }} Exceptions and warnings</h2>
+  {{ findings_list(fc, show_details=True) }}
+</section>
+
+<section class="card">
+  <h2>Reconciled summary</h2>
+  {{ reconciliation(fc) }}
+</section>
+
+<section class="card">
+  <h2>Assumptions</h2>
+  {{ assumptions_block(fc, a) }}
+  <h3>How the totals were calculated</h3>
+  {{ method_block() }}
+</section>
+
+<section class="card">
+  <h2>{{ icon("file") }} Sources</h2>
+  {{ sources_table(sources, fc, duplicates_ignored) }}
+</section>
+{% endblock %}

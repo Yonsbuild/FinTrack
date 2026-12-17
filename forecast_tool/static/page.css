@@ -1,0 +1,23 @@
+/* App-only styles (not used by the offline report). */
+.topbar { background: #fff; border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1040px; margin: 0 auto; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { color: var(--ink); text-decoration: none; font-weight: 650; display: inline-flex; gap: 8px; align-items: center; }
+.badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+.alert { border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+.bad-box { background: var(--bad-soft); border: 1px solid var(--bad); }
+.bad-box h3 { font-size: .95rem; }
+.errlist { margin: 4px 0 8px; padding-left: 20px; }
+.errlist li { margin-bottom: 3px; }
+.form { margin-top: 12px; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; border: 2px dashed var(--accent); border-radius: 10px; padding: 26px 16px; background: var(--accent-soft); color: var(--ink); cursor: pointer; }
+.drop input[type=file] { max-width: 100%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-weight: 600; font-size: .9rem; }
+.field input, .field select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-height: 40px; }
+.field small { color: var(--muted); }
+.custom-cal { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+.custom-cal summary { cursor: pointer; font-weight: 600; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 600; border-radius: 8px; padding: 10px 18px; border: 1px solid var(--accent); text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: #1e40af; }
