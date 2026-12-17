@@ -1,0 +1,16 @@
+# Render Blueprint, PREPARED BUT NOT DEPLOYED (Dispatch 001).
+# Do not create or sync a Render service from this file until the operator
+# explicitly approves deployment. autoDeploy is off; the free plan is named
+# so that applying it cannot add cost without an explicit change.
+services:
+  - type: web
+    name: income-forecast-tool
+    runtime: python
+    plan: free
+    autoDeploy: false
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8

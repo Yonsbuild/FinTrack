@@ -1,0 +1,22 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}Tuition collections forecast{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='page.css') }}">
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="{{ url_for('index') }}">{{ icon("trend") }} Tuition collections forecast</a>
+  <span class="badge">v{{ version }} · synthetic data only</span>
+</div></header>
+<main>
+{% block content %}{% endblock %}
+<p class="footer">Files are processed in memory for one request and are not stored or logged. Cash-collections projection, not a GAAP revenue-recognition statement.</p>
+</main>
+</body>
+</html>

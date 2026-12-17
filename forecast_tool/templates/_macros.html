@@ -1,0 +1,163 @@
+{% from "_icons.html" import icon %}
+
+{% macro fig(key, value) -%}
+<span class="num" data-figure="{{ key }}">{{ value|money }}</span>
+{%- endmacro %}
+
+{# Executive summary sentence. Aggregates only. #}
+{% macro summary_text(fc, a) -%}
+{% set h90 = fc.horizon("d90") %}{% set hy = fc.horizon("year") %}
+As of {{ a.as_of|longdate }}, {{ fc.accounts_with_receivable }} account{{ "" if fc.accounts_with_receivable == 1 else "s" }}
+owe{{ "s" if fc.accounts_with_receivable == 1 else "" }} {{ fc.receivables|money }} in tuition receivables.
+Scheduled payments matched to those balances project {{ h90.projected|money }} in collections within 90 days
+and {{ hy.projected|money }} by the end of {{ a.calendar.year_label }}
+(at a {{ a.collection_rate_pct|pct }} collection rate{% if a.payment_delay_days %} and a {{ a.payment_delay_days }}-day assumed payment delay{% endif %}).
+{% if fc.unscheduled_receivable > 0 %}{{ fc.unscheduled_receivable|money }} of receivables has no payment schedule and is not forecast.{% endif %}
+{%- endmacro %}
+
+{% macro kpis(fc) %}
+<div class="kpis">
+  <div class="kpi"><div class="kpi-label">Outstanding receivables</div><div class="kpi-value">{{ fig("receivables", fc.receivables) }}</div></div>
+  <div class="kpi"><div class="kpi-label">Net cash collected to date</div><div class="kpi-value">{{ fig("net_cash", fc.net_cash) }}</div></div>
+  <div class="kpi"><div class="kpi-label">Projected, next 90 days</div><div class="kpi-value">{{ fig("h.d90.projected.kpi", fc.horizon("d90").projected) }}</div></div>
+  <div class="kpi"><div class="kpi-label">Projected, academic year</div><div class="kpi-value">{{ fig("h.year.projected.kpi", fc.horizon("year").projected) }}</div></div>
+</div>
+{% endmacro %}
+
+{# All five horizons side by side: always visible, prints well. #}
+{% macro horizon_table(fc) %}
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>Horizon</th><th>Window (after as-of, through)</th><th class="r">Scheduled &amp; matched</th><th class="r">Not expected at rate</th><th class="r">Projected collections</th></tr></thead>
+  <tbody>
+  {% for h in fc.horizons %}
+  <tr><td>{{ h.label }}</td><td>{{ h.end_date|isodate }} ({{ h.days }} days)</td>
+      <td class="r">{{ fig("h." ~ h.key ~ ".scheduled", h.scheduled) }}</td>
+      <td class="r">{{ h.not_expected|money }}</td>
+      <td class="r strong">{{ fig("h." ~ h.key ~ ".projected", h.projected) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{# CSS-only horizon toggles (radio buttons + :checked selectors). #}
+{% macro horizon_toggles(fc, a) %}
+<div class="htabs">
+  {% for h in fc.horizons %}<input type="radio" name="horizon" id="h-{{ h.key }}" {% if loop.first %}checked{% endif %}>{% endfor %}
+  <div class="hlabels" role="presentation">
+    {% for h in fc.horizons %}<label for="h-{{ h.key }}">{{ h.label }}</label>{% endfor %}
+  </div>
+  <div class="hpanels">
+  {% for h in fc.horizons %}
+    <div class="hpanel" id="p-{{ h.key }}">
+      <h3>{{ h.label }} <span class="muted">· {{ a.as_of|isodate }} to {{ h.end_date|isodate }}</span></h3>
+      <div class="kpis small">
+        <div class="kpi"><div class="kpi-label">Projected collections</div><div class="kpi-value">{{ h.projected|money }}</div></div>
+        <div class="kpi"><div class="kpi-label">Scheduled &amp; matched</div><div class="kpi-value">{{ h.scheduled|money }}</div></div>
+        <div class="kpi"><div class="kpi-label">Scheduled lines</div><div class="kpi-value">{{ h.line_count }}</div></div>
+      </div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Expected payment category</th><th class="r">Scheduled &amp; matched</th><th class="r">Projected at {{ a.collection_rate_pct|pct }}</th></tr></thead>
+        <tbody>
+        {% for cat, sched, proj in h.by_category %}
+          <tr><td>{{ cat|titlecase }}</td><td class="r">{{ sched|money }}</td><td class="r">{{ proj|money }}</td></tr>
+        {% endfor %}
+        <tr class="total"><td>Total</td><td class="r">{{ h.scheduled|money }}</td><td class="r">{{ h.projected|money }}</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+
+{% macro reconciliation(fc) %}
+<div class="table-wrap">
+<table class="data">
+  <tbody>
+    <tr><td>Posted tuition &amp; fee charges</td><td class="r">{{ fig("charges", fc.charges) }}</td></tr>
+    {% for cat in RECORD_TYPES["CHARGE"]["categories"] %}<tr class="sub"><td>{{ cat|titlecase }}</td><td class="r">{{ fc.category_total("CHARGE", cat)|money }}</td></tr>{% endfor %}
+    <tr><td>Less institutional discounts &amp; awards (not cash)</td><td class="r">{{ fig("discounts", fc.discounts) }}</td></tr>
+    {% for cat in RECORD_TYPES["DISCOUNT"]["categories"] %}<tr class="sub"><td>{{ cat|titlecase }}</td><td class="r">{{ fc.category_total("DISCOUNT", cat)|money }}</td></tr>{% endfor %}
+    <tr class="total"><td>Net billed</td><td class="r">{{ fig("net_billed", fc.net_billed) }}</td></tr>
+    <tr><td>Less cash receipts</td><td class="r">{{ fig("receipts", fc.receipts) }}</td></tr>
+    {% for cat in RECORD_TYPES["RECEIPT"]["categories"] %}<tr class="sub"><td>{{ cat|titlecase }}</td><td class="r">{{ fc.category_total("RECEIPT", cat)|money }}</td></tr>{% endfor %}
+    <tr><td>Plus refunds paid out</td><td class="r">{{ fig("refunds", fc.refunds) }}</td></tr>
+    {% for cat in RECORD_TYPES["REFUND"]["categories"] %}<tr class="sub"><td>{{ cat|titlecase }}</td><td class="r">{{ fc.category_total("REFUND", cat)|money }}</td></tr>{% endfor %}
+    <tr class="total"><td>Net balance (all accounts)</td><td class="r">{{ fig("net_balance", fc.net_balance) }}</td></tr>
+    <tr><td>Receivables (accounts owing; {{ fc.accounts_with_receivable }})</td><td class="r">{{ fig("receivables.recon", fc.receivables) }}</td></tr>
+    <tr><td>Credit balances (accounts in credit; {{ fc.accounts_with_credit }})</td><td class="r">{{ fig("credit_balances", fc.credit_balances) }}</td></tr>
+    <tr class="spacer"><td colspan="2"></td></tr>
+    <tr><td>Receivable matched to future scheduled payments</td><td class="r">{{ fig("future_matched", fc.future_matched) }}</td></tr>
+    <tr><td>Receivable matched to overdue scheduled payments (not forecast)</td><td class="r">{{ fig("overdue_matched", fc.overdue_matched) }}</td></tr>
+    <tr><td>Receivable with no schedule (not forecast)</td><td class="r">{{ fig("unscheduled", fc.unscheduled_receivable) }}</td></tr>
+    <tr><td>Scheduled payments above available receivable (excluded)</td><td class="r">{{ fig("future_unmatched", fc.future_unmatched) }}</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>Checks</h3>
+<ul class="checks">
+{% for line in fc.reconciliation %}
+  <li class="{{ 'ok' if line.ties else 'bad' }}">{{ icon("check" if line.ties else "x", 16) }} {{ line.label }}: {{ line.left|money }} {{ "=" if line.ties else "≠" }} {{ line.right|money }}</li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro findings_list(fc, show_details=False) %}
+{% if fc.findings %}
+<ul class="findings">
+{% for f in fc.findings %}
+  <li class="finding {{ f.level }}">
+    <div class="finding-head">{{ icon("alert" if f.level == "warning" else "info", 16) }} <strong>{{ f.title }}</strong>
+      <span class="muted">{% if f.count %}{{ f.count }} item{{ "" if f.count == 1 else "s" }}{% endif %}{% if f.count and f.amount %} · {% endif %}{% if f.amount %}{{ f.amount|money }}{% endif %}</span></div>
+    <p>{{ f.message }}</p>
+    {% if show_details and f.details %}
+    <details><summary>Show {{ f.details|length }} record reference{{ "" if f.details|length == 1 else "s" }} (on screen only; not in the report)</summary>
+      <ul class="mono">{% for d in f.details %}<li>{{ d }}</li>{% endfor %}</ul></details>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="ok-text">{{ icon("check", 16) }} No exceptions.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro assumptions_block(fc, a) %}
+<dl class="assumptions">
+  <dt>As-of date</dt><dd>{{ a.as_of|isodate }}. Posted records dated after it are excluded; expected payments due on or before it are overdue.</dd>
+  <dt>Collection rate</dt><dd>{{ a.collection_rate_pct|pct }} applied to each matched scheduled payment, rounded to the cent (round half up).</dd>
+  <dt>Assumed payment delay</dt><dd>{{ a.payment_delay_days }} day{{ "" if a.payment_delay_days == 1 else "s" }} added to each future due date before assigning it to a horizon.</dd>
+  <dt>Academic calendar</dt><dd>{{ a.calendar.name }}. Semester view ends {{ fc.horizon("term").end_date|isodate }} ({{ fc.term_name }}); annual view ends {{ a.calendar.year_end|isodate }} ({{ a.calendar.year_label }}).</dd>
+  <dt>Currency</dt><dd>US dollars; exact decimal arithmetic; inputs must be whole cents.</dd>
+</dl>
+{% endmacro %}
+
+{% macro method_block() %}
+<ol class="method">
+  <li><strong>Posted activity</strong> (status POSTED, dated on or before the as-of date) is summed by account: <em>balance = charges &minus; discounts &minus; receipts + refunds</em>. Discounts and awards reduce billed tuition and are never counted as cash; receipts are cash from students or external aid.</li>
+  <li><strong>Receivables</strong> are the sum of positive balances. Credit balances are reported separately and are not netted against other accounts.</li>
+  <li><strong>Scheduled payments</strong> (EXPECTED_PAYMENT, status SCHEDULED) are matched to each account's receivable: future items first in due-date order, then overdue items. Any amount above the receivable is excluded and listed as an exception, so the forecast can never exceed an identified receivable.</li>
+  <li><strong>Projection</strong>: each matched future line is moved by the assumed delay, multiplied by the collection rate, rounded to the cent, and counted in every horizon whose end date it falls on or before. Horizons are cumulative from the day after the as-of date.</li>
+  <li><strong>No invented receipts</strong>: receivables without a schedule, overdue items, VOID and CANCELLED records are reported but never projected.</li>
+  <li>This is a cash-collections projection, not a revenue-recognition (GAAP) statement.</li>
+</ol>
+{% endmacro %}
+
+{% macro sources_table(sources, fc, duplicates_ignored) %}
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>Source file</th><th>Type</th><th class="r">Data rows</th><th class="r">Unique records used</th><th class="r">Exact repeats ignored</th></tr></thead>
+  <tbody>
+  {% for s in sources %}<tr><td>{{ s.name }}</td><td>{{ s.kind }}</td><td class="r">{{ s.rows_read }}</td><td class="r">{{ s.records_accepted }}</td><td class="r">{{ s.duplicates_ignored }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">Exact repeats ignored across all files: {{ duplicates_ignored }}.
+Unique records by type:
+{% for t, n in fc.record_counts.items() %}{{ t|titlecase }} {{ n }}{{ "; " if not loop.last else ". " }}{% endfor %}
+Excluded: {{ fc.excluded_void[0] }} VOID ({{ fc.excluded_void[1]|money }}), {{ fc.excluded_cancelled[0] }} CANCELLED ({{ fc.excluded_cancelled[1]|money }}), {{ fc.excluded_after_as_of[0] }} posted after as-of ({{ fc.excluded_after_as_of[1]|money }}).
+Accounts: {{ fc.accounts_total }}.</p>
+{% endmacro %}

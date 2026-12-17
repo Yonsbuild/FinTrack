@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Forecast tuition collections</h1>
+  <p class="muted">Upload canonical-schema exports, set the assumptions, and generate a reconciled 30/60/90-day, semester and annual forecast with a downloadable offline report.</p>
+
+  {% if form_errors %}
+  <div class="alert bad-box" role="alert">
+    <strong>{{ icon("x") }} Please fix the following:</strong>
+    <ul>{% for e in form_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if file_errors %}
+  <div class="alert bad-box" role="alert">
+    <strong>{{ icon("x") }} No forecast was produced: the uploaded files did not pass validation.</strong>
+    <p>Nothing was adjusted or partially imported. Correct the files below and upload them again.</p>
+    {% for f in file_results|default([]) %}
+      <h3>{{ icon("file", 16) }} {{ f.file_name }}
+        {% if f.ok %}<span class="ok-text">· passed ({{ f.records|length }} records{% if f.duplicates_ignored %}, {{ f.duplicates_ignored }} exact repeats ignored{% endif %})</span>
+        {% else %}<span class="bad">· rejected, {{ f.error_count }} error{{ "" if f.error_count == 1 else "s" }}</span>{% endif %}</h3>
+      {% if not f.ok %}
+      <ul class="errlist">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% if f.error_count > f.errors|length %}<p class="muted">…and {{ f.error_count - f.errors|length }} more.</p>{% endif %}
+      {% endif %}
+    {% endfor %}
+    {% if conflicts|default([]) %}
+      <h3>Conflicts between files</h3>
+      <ul class="errlist">{% for e in conflicts %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('forecast') }}" enctype="multipart/form-data" class="form">
+    <label class="drop" for="files">
+      {{ icon("upload", 28) }}
+      <span><strong>Drop CSV/XLSX files here</strong> or click to choose (up to {{ max_files }} files, {{ max_mb }} MB total)</span>
+      <input id="files" name="files" type="file" multiple accept=".csv,.xlsx" required>
+    </label>
+    {% if form_errors or file_errors %}<p class="muted">For your privacy, files are not kept between attempts; choose them again.</p>{% endif %}
+
+    <div class="grid">
+      <div class="field">
+        <label for="as_of">As-of date</label>
+        <input id="as_of" name="as_of" type="date" value="{{ form.as_of|default('') }}" required>
+        <small>Examples use {{ example_as_of }}.</small>
+      </div>
+      <div class="field">
+        <label for="collection_rate">Collection rate (%)</label>
+        <input id="collection_rate" name="collection_rate" type="number" min="0" max="100" step="0.01" value="{{ form.collection_rate|default('100') }}" required>
+        <small>Share of matched scheduled payments expected to arrive.</small>
+      </div>
+      <div class="field">
+        <label for="payment_delay_days">Assumed payment delay (days, optional)</label>
+        <input id="payment_delay_days" name="payment_delay_days" type="number" min="0" max="365" step="1" value="{{ form.payment_delay_days|default('0') }}">
+        <small>Added to each future due date.</small>
+      </div>
+      <div class="field">
+        <label for="calendar">Academic calendar</label>
+        <select id="calendar" name="calendar">
+          {% for key, cal in presets.items() %}<option value="{{ key }}" {% if form.calendar == key %}selected{% endif %}>{{ cal.name }}</option>{% endfor %}
+          <option value="custom" {% if form.calendar == "custom" %}selected{% endif %}>Custom term and year boundaries…</option>
+        </select>
+        <small>Semester and annual views end on these explicit dates.</small>
+      </div>
+    </div>
+
+    <details class="custom-cal" {% if form.calendar == "custom" %}open{% endif %}>
+      <summary>{{ icon("calendar", 16) }} Custom calendar boundaries (used when "Custom" is selected)</summary>
+      <div class="grid">
+        <div class="field"><label for="term_name">Term name</label><input id="term_name" name="term_name" value="{{ form.term_name|default('') }}" placeholder="Spring 2027"></div>
+        <div class="field"><label for="term_start">Term start</label><input id="term_start" name="term_start" type="date" value="{{ form.term_start|default('') }}"></div>
+        <div class="field"><label for="term_end">Term end (inclusive)</label><input id="term_end" name="term_end" type="date" value="{{ form.term_end|default('') }}"></div>
+        <div class="field"><label for="year_start">Academic year start</label><input id="year_start" name="year_start" type="date" value="{{ form.year_start|default('') }}"></div>
+        <div class="field"><label for="year_end">Academic year end (inclusive)</label><input id="year_end" name="year_end" type="date" value="{{ form.year_end|default('') }}"></div>
+      </div>
+    </details>
+
+    <button type="submit" class="btn primary">{{ icon("trend") }} Generate forecast</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ icon("download") }} Templates and synthetic examples</h2>
+  <p><a href="{{ url_for('template_csv') }}">Canonical template (CSV)</a></p>
+  <p>Synthetic example exports from three source systems (use as-of {{ example_as_of }} and the AY 2026-27 calendar):</p>
+  <ul>{% for name in examples %}<li><a href="{{ url_for('example', name=name) }}">{{ name }}</a></li>{% endfor %}</ul>
+</section>
+
+<section class="card">
+  <h2>{{ icon("file") }} Canonical input schema</h2>
+  <p>Each file needs this exact header row (any column order; extra columns are ignored). Mapping a source system's native export into this shape is a manual step in v0.1. The tool does not guess column meanings.</p>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Column</th><th>Rule</th></tr></thead>
+    <tbody>{% for c in columns %}<tr><td class="mono">{{ c }}</td><td>{{ column_help[c] }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h3>Record types</h3>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>record_type</th><th>Allowed categories</th><th>Statuses</th><th>Meaning</th></tr></thead>
+    <tbody>{% for t, spec in record_types.items() %}
+      <tr><td class="mono">{{ t }}</td><td class="mono">{{ spec.categories|join(", ") }}</td><td class="mono">{{ spec.statuses|join(", ") }}</td><td>{{ spec.meaning }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

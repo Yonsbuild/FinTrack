@@ -1,0 +1,86 @@
+/* Shared styles: served to the app and inlined into the offline report. */
+:root {
+  --ink: #1f2933; --muted: #52606d; --line: #d9e2ec; --bg: #f5f7fa; --card: #ffffff;
+  --accent: #1d4ed8; --accent-soft: #e0e8fb; --ok: #15803d; --warn: #a16207; --warn-soft: #fef6e0;
+  --bad: #b91c1c; --bad-soft: #fdecec; --info-soft: #eef2f7;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main, .page { max-width: 1040px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.15rem; margin: 0 0 12px; }
+h3 { font-size: 1rem; margin: 16px 0 8px; }
+p { margin: 0 0 10px; }
+a { color: var(--accent); }
+.muted { color: var(--muted); font-weight: normal; }
+.icon { vertical-align: -3px; flex: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin: 0 0 18px; }
+.lede { font-size: 1.05rem; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--card); }
+.kpi-label { color: var(--muted); font-size: .82rem; }
+.kpi-value { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpis.small .kpi-value { font-size: 1.1rem; }
+.table-wrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.data th, table.data td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.data th { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+table.data .r { text-align: right; white-space: nowrap; }
+table.data tr.sub td { color: var(--muted); font-size: .88rem; padding-top: 3px; padding-bottom: 3px; }
+table.data tr.sub td:first-child { padding-left: 26px; }
+table.data tr.total td { font-weight: 650; border-top: 2px solid var(--ink); }
+table.data tr.spacer td { border: 0; padding: 6px; }
+.strong { font-weight: 650; }
+ul.checks, ul.findings { list-style: none; padding: 0; margin: 0; }
+ul.checks li { padding: 3px 0; }
+ul.checks li.ok { color: var(--ok); }
+ul.checks li.bad { color: var(--bad); font-weight: 650; }
+.finding { border-left: 4px solid var(--line); background: var(--info-soft); padding: 10px 12px; border-radius: 6px; margin: 0 0 10px; }
+.finding.warning { border-color: var(--warn); background: var(--warn-soft); }
+.finding p { margin: 4px 0 0; }
+.finding-head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.ok-text { color: var(--ok); }
+dl.assumptions { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+dl.assumptions dt { font-weight: 600; }
+dl.assumptions dd { margin: 0; }
+ol.method li { margin-bottom: 6px; }
+/* CSS-only horizon toggles */
+.htabs > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.hlabels { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.hlabels label { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; background: var(--card); font-size: .9rem; }
+.hpanel { display: none; }
+.footer { color: var(--muted); font-size: .82rem; margin-top: 24px; }
+@media (max-width: 600px) {
+  dl.assumptions { grid-template-columns: 1fr; }
+  .kpi-value { font-size: 1.15rem; }
+}
+@media print {
+  body { background: #fff; }
+  .card { border: 0; padding: 0; }
+  .hlabels, .no-print { display: none !important; }
+  .hpanel { display: block !important; break-inside: avoid; }
+}
+.bad { color: var(--bad); font-weight: 650; }
+
+/* Toggle rules for the fixed horizon keys (engine.py: d30, d60, d90, term, year). */
+#h-d30:checked ~ .hpanels #p-d30 { display: block; }
+#h-d30:checked ~ .hlabels label[for="h-d30"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#h-d30:focus-visible ~ .hlabels label[for="h-d30"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#h-d60:checked ~ .hpanels #p-d60 { display: block; }
+#h-d60:checked ~ .hlabels label[for="h-d60"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#h-d60:focus-visible ~ .hlabels label[for="h-d60"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#h-d90:checked ~ .hpanels #p-d90 { display: block; }
+#h-d90:checked ~ .hlabels label[for="h-d90"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#h-d90:focus-visible ~ .hlabels label[for="h-d90"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#h-term:checked ~ .hpanels #p-term { display: block; }
+#h-term:checked ~ .hlabels label[for="h-term"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#h-term:focus-visible ~ .hlabels label[for="h-term"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#h-year:checked ~ .hpanels #p-year { display: block; }
+#h-year:checked ~ .hlabels label[for="h-year"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#h-year:focus-visible ~ .hlabels label[for="h-year"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.block { display: block; margin-top: 6px; }
+table.data td { overflow-wrap: anywhere; }
