@@ -3,17 +3,14 @@
 ## DISPATCH 001 — Repository bootstrap and v0.1 MVP
 **Status:** APPROVED FOR REPOSITORY CREATION, DEVELOPMENT-BRANCH IMPLEMENTATION, AND TESTING ONLY  
 **Owner:** Yonsbuild  
-**Executor:** Claude Code  
-**Independent reviewer:** ChatGPT (read-only for code)  
-**Operator:** User — sole authority for scope expansion, merge, spending, and deployment
 
 ### Mission
-Stand up the smallest auditable **institutional tuition collections forecasting** MVP for one accountant at one institution. The operator drops in multiple CSV/XLSX exports, inspects validation and forecast totals, selects 30/60/90-day or academic-period views, and downloads one self-contained, leadership-ready HTML report. **Use synthetic data only in v0.1.** Make the user journey work before adding features.
+Stand up the smallest auditable **institutional tuition collections forecasting** The operator drops in multiple CSV/XLSX exports, inspects validation and forecast totals, selects 30/60/90-day or academic-period views, and downloads one self-contained, leadership-ready HTML report. **Use synthetic data only in v0.1.** Make the user journey work before adding features.
 
 ### Authorization and boundaries
 **Approved now:** Create the private repository `Yonsbuild/Income-Forecast-Tool`; initialize this root-level `dispatch.md`; implement v0.1 on a new development branch; run tests; push that branch; open one PR for independent review. Append execution findings here.
 
-**Not approved:** Merge to the default branch; create or change Render services; deploy; introduce real student/institutional data; add credentials, external integrations, R2/S3, a hosted database, analytics, authentication vendors, or incur new costs. Never touch Merlin, Mooni/attest, or other repositories. Stop and ask the operator if a blocking dependency requires any of these.
+**Not approved:** Merge to the default branch; create or change Render services; deploy; introduce real student/institutional data; add credentials, external integrations, R2/S3, a hosted database, analytics, authentication vendors, or incur new costs. 
 
 ### Architecture (minimal)
 - **App:** one Flask process, Jinja2 server-rendered templates, simple responsive CSS, locally bundled SVG icons (Lucide style); no SPA framework.
